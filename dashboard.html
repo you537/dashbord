@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم – Easier Market</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#f4f6f9;font-family:'Cairo',sans-serif;direction:rtl;padding:2rem;}
+        .container{max-width:1300px;margin:auto;}
+        .card{background:white;border-radius:2rem;padding:2rem;margin-bottom:2rem;box-shadow:0 5px 15px rgba(0,0,0,0.03);}
+        h1,h2{display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;color:#2d3e50;}
+        input,select{width:100%;padding:0.7rem;border:1px solid #cbd5e1;border-radius:1rem;margin-bottom:0.8rem;}
+        button{background:#d97706;color:white;border:none;padding:0.5rem 1rem;border-radius:2rem;cursor:pointer;font-weight:bold;}
+        .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.5rem;margin-top:1rem;}
+        .product-card{background:#f8fafc;border-radius:1.5rem;padding:1rem;border:1px solid #e2e8f0;position:relative;}
+        .product-card img{width:100%;height:150px;object-fit:cover;border-radius:1rem;}
+        .product-actions{display:flex;gap:0.5rem;margin-top:0.5rem;justify-content:space-between;}
+        .product-actions button{flex:1;padding:0.3rem;font-size:0.8rem;}
+        .edit-btn{background:#3b82f6;}
+        .delete-btn{background:#dc2626;}
+        .order-item{background:#fef9e3;border-right:4px solid #f59e0b;padding:1rem;border-radius:1rem;margin-bottom:1rem;}
+        .toast{position:fixed;bottom:20px;left:20px;background:#2d3748;color:white;padding:0.5rem 1rem;border-radius:2rem;z-index:1000;}
+        hr{margin:1rem 0;}
+        .security-box{background:#eef2ff;padding:1rem;border-radius:1rem;margin-bottom:1rem;}
+        .visitor-counter{background:#f59e0b;color:white;padding:0.5rem 1rem;border-radius:2rem;display:inline-block;font-weight:bold;}
+        /* مودال التعديل */
+        .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);justify-content:center;align-items:center;z-index:2000;}
+        .modal.show{display:flex;}
+        .modal-content{background:white;border-radius:2rem;padding:2rem;width:90%;max-width:500px;}
+        .modal-content h3{margin-bottom:1rem;}
+        .modal-content input{margin-bottom:1rem;}
+        .modal-buttons{display:flex;gap:1rem;justify-content:flex-end;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1><i class="fa-solid fa-chart-line"></i> لوحة التحكم</h1>
+            <div class="visitor-counter"><i class="fa-solid fa-eye"></i> عدد زوار الموقع: <span id="visitorCount">0</span></div>
+        </div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap; margin-top:1rem;">
+            <a href="index.html" style="color:#d97706;">🏠 الرئيسية</a>
+            <a href="cart.html" style="color:#d97706;">🛒 السلة</a>
+            <button onclick="logout()" style="background:#475569;">🚪 خروج</button>
+        </div>
+    </div>
+    
+    <!-- تغيير كلمة المرور -->
+    <div class="card">
+        <h2><i class="fa-solid fa-key"></i> تغيير كلمة المرور</h2>
+        <div class="security-box">
+            <input type="password" id="newPass" placeholder="كلمة المرور الجديدة">
+            <input type="password" id="confirmPass" placeholder="تأكيد كلمة المرور">
+            <button onclick="changePassword()" style="background:#10b981;">تغيير كلمة المرور</button>
+        </div>
+    </div>
+    
+    <!-- إضافة منتج -->
+    <div class="card">
+        <h2><i class="fa-solid fa-plus"></i> إضافة منتج جديد</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <input type="text" id="prodName" placeholder="اسم المنتج">
+            <input type="number" id="prodPrice" placeholder="السعر (USD)">
+            <input type="text" id="prodImage" placeholder="رابط الصورة">
+            <input type="number" id="prodStock" placeholder="الكمية المتاحة">
+        </div>
+        <button onclick="addProduct()">➕ إضافة المنتج</button>
+        <hr>
+        <h2>📦 المنتجات الحالية</h2>
+        <div id="productsList" class="product-grid"></div>
+    </div>
+    
+    <!-- إعدادات الدفع -->
+    <div class="card">
+        <h2><i class="fa-solid fa-wallet"></i> إعدادات الدفع</h2>
+        <label><input type="checkbox" id="walletEnabled"> تفعيل الدفع بالمحفظة</label>
+        <select id="walletType"><option>Vodafone Cash</option><option>Orange Money</option><option>Etisalat Wallet</option><option>PayPal</option></select>
+        <input type="text" id="walletAccount" placeholder="رقم المحفظة المستلم (الذي سيُحول إليه العميل)">
+        <input type="number" id="walletBalance" placeholder="الرصيد (USD)">
+        <button onclick="saveWallet()">💾 حفظ الإعدادات</button>
+    </div>
+    
+    <!-- الطلبات -->
+    <div class="card">
+        <h2><i class="fa-solid fa-message"></i> الطلبات الجديدة (مع بيانات التواصل والصورة)</h2>
+        <div id="ordersList"></div>
+    </div>
+</div>
+
+<!-- مودال تعديل المنتج -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fa-solid fa-pen"></i> تعديل المنتج</h3>
+        <input type="text" id="editName" placeholder="اسم المنتج">
+        <input type="number" id="editPrice" placeholder="السعر (USD)">
+        <input type="text" id="editImage" placeholder="رابط الصورة">
+        <input type="number" id="editStock" placeholder="الكمية">
+        <div class="modal-buttons">
+            <button onclick="closeEditModal()" style="background:#6b7280;">إلغاء</button>
+            <button onclick="saveEditProduct()" style="background:#10b981;">حفظ التعديلات</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (!sessionStorage.getItem('dashboard_token')) window.location.href = 'login.html';
+    const PRODS_KEY='easier_products', WALLET_KEY='easier_wallet', ORDERS_KEY='easier_orders', HASH_KEY='easier_admin_hash';
+    let currentEditId = null;
+    
+    // ========== عداد الزوار (زيادة مرة واحدة عند تحميل الصفحة) ==========
+    function updateVisitorCounter() {
+        let visits = localStorage.getItem('site_visits');
+        if (visits === null) visits = 0;
+        else visits = parseInt(visits);
+        // نزيد الزيارة مرة واحدة فقط لكل فتح للصفحة
+        visits++;
+        localStorage.setItem('site_visits', visits);
+        document.getElementById('visitorCount').innerText = visits;
+    }
+    updateVisitorCounter();  // يتم استدعاؤها مرة واحدة فقط الآن
+    
+    // ========== إدارة المنتجات مع التعديل ==========
+    async function sha256(m){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+    async function changePassword(){ let np=document.getElementById('newPass').value, cp=document.getElementById('confirmPass').value; if(!np||np!=cp){alert('كلمة المرور غير متطابقة'); return;} localStorage.setItem(HASH_KEY, await sha256(np)); showToast('تم تغيير كلمة المرور'); document.getElementById('newPass').value=''; document.getElementById('confirmPass').value=''; }
+    
+    function getProducts(){return JSON.parse(localStorage.getItem(PRODS_KEY)||'[]');}
+    function saveProducts(p){localStorage.setItem(PRODS_KEY,JSON.stringify(p)); loadProducts();}
+    function loadProducts(){ 
+        let prods=getProducts(); 
+        let con=document.getElementById('productsList'); 
+        if(!prods.length){con.innerHTML='<p>لا توجد منتجات</p>'; return;} 
+        con.innerHTML=prods.map(p=>`
+            <div class="product-card">
+                <img src="${p.image}" onerror="this.src='https://placehold.co/300x200'">
+                <h3>${p.name}</h3>
+                <div>$${p.price.toFixed(2)}</div>
+                <div>المخزون: ${p.stock}</div>
+                <div class="product-actions">
+                    <button class="edit-btn" onclick="openEditModal(${p.id})"><i class="fa-solid fa-pen"></i> تعديل</button>
+                    <button class="delete-btn" onclick="deleteProduct(${p.id})"><i class="fa-solid fa-trash"></i> حذف</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    function addProduct(){ 
+        let name=document.getElementById('prodName').value.trim(), price=parseFloat(document.getElementById('prodPrice').value), image=document.getElementById('prodImage').value.trim(), stock=parseInt(document.getElementById('prodStock').value); 
+        if(!name||isNaN(price)||!image){alert('املأ الحقول'); return;} 
+        let prods=getProducts(); 
+        prods.push({id:Date.now(),name,price,image,stock:stock||0}); 
+        saveProducts(prods); 
+        document.getElementById('prodName').value=''; document.getElementById('prodPrice').value=''; document.getElementById('prodImage').value=''; document.getElementById('prodStock').value=''; 
+        showToast('تم إضافة المنتج');
+    }
+    function deleteProduct(id){ 
+        if(confirm('هل تريد حذف هذا المنتج؟')) {
+            saveProducts(getProducts().filter(p=>p.id!=id)); 
+            showToast('تم الحذف');
+        }
+    }
+    // فتح مودال التعديل مع تعبئة البيانات الحالية
+    function openEditModal(id){
+        currentEditId = id;
+        const product = getProducts().find(p => p.id == id);
+        if(product){
+            document.getElementById('editName').value = product.name;
+            document.getElementById('editPrice').value = product.price;
+            document.getElementById('editImage').value = product.image;
+            document.getElementById('editStock').value = product.stock;
+            document.getElementById('editModal').classList.add('show');
+        }
+    }
+    function closeEditModal(){
+        document.getElementById('editModal').classList.remove('show');
+        currentEditId = null;
+    }
+    function saveEditProduct(){
+        if(!currentEditId) return;
+        let newName = document.getElementById('editName').value.trim();
+        let newPrice = parseFloat(document.getElementById('editPrice').value);
+        let newImage = document.getElementById('editImage').value.trim();
+        let newStock = parseInt(document.getElementById('editStock').value);
+        if(!newName || isNaN(newPrice) || !newImage){
+            alert('الرجاء ملء جميع الحقول بشكل صحيح');
+            return;
+        }
+        let products = getProducts();
+        let index = products.findIndex(p => p.id == currentEditId);
+        if(index !== -1){
+            products[index] = {...products[index], name:newName, price:newPrice, image:newImage, stock:newStock || 0};
+            saveProducts(products);
+            showToast('تم تعديل المنتج بنجاح');
+            closeEditModal();
+        }
+    }
+    
+    // ========== إعدادات الدفع ==========
+    function getWallet(){return JSON.parse(localStorage.getItem(WALLET_KEY)||'{"enabled":true,"type":"Vodafone Cash","account":"01012345678","balance":500}');}
+    function loadWallet(){let w=getWallet(); document.getElementById('walletEnabled').checked=w.enabled; document.getElementById('walletType').value=w.type; document.getElementById('walletAccount').value=w.account; document.getElementById('walletBalance').value=w.balance;}
+    function saveWallet(){ let s={enabled:document.getElementById('walletEnabled').checked, type:document.getElementById('walletType').value, account:document.getElementById('walletAccount').value, balance:parseFloat(document.getElementById('walletBalance').value)||0}; localStorage.setItem(WALLET_KEY,JSON.stringify(s)); showToast('تم حفظ إعدادات الدفع');}
+    
+    // ========== الطلبات ==========
+    function loadOrders(){ let orders=JSON.parse(localStorage.getItem(ORDERS_KEY)||'[]'); let div=document.getElementById('ordersList'); if(!orders.length){div.innerHTML='<p>📭 لا توجد طلبات</p>'; return;} div.innerHTML=orders.map(o=>`<div class="order-item"><div><strong>🕒 ${o.timestamp}</strong></div><div>${o.type==='cart'?'🛒 شراء سلة':'⚡ شراء فوري'}</div><div>🧾 ${o.details}</div><div>💰 المبلغ المدفوع: $${o.paidAmount?.toFixed(2) || 0} من ${o.originalTotal?.toFixed(2)}</div><div>💳 طريقة الدفع: ${o.methodName}</div><div>📞 هاتف: ${o.phone||'غير مدخل'}</div><div>🏠 عنوان: ${o.address||'غير مدخل'}</div><div>📱 محفظة المرسل: ${o.senderWallet||'-'}</div>${o.screenshot?`<div>📸 <a href="${o.screenshot}" target="_blank">عرض السكرين شوت</a></div>`:''}<button onclick="deleteOrder(${o.id})" style="background:#dc2626;padding:0.2rem 1rem;">حذف</button></div>`).join('');}
+    function deleteOrder(id){ let orders=JSON.parse(localStorage.getItem(ORDERS_KEY)||'[]').filter(o=>o.id!=id); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders)); loadOrders();}
+    function showToast(msg){let t=document.createElement('div'); t.className='toast'; t.innerText=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2500);}
+    function logout(){sessionStorage.removeItem('dashboard_token'); window.location.href='login.html';}
+    
+    loadProducts(); loadWallet(); loadOrders();
+    window.addEventListener('storage',()=>{loadProducts(); loadOrders();});
+</script>
+</body>
+</html>
